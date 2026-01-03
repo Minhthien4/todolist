@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Thiện's Daily Quest v9</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ["Nunito", "sans-serif"] },
+            colors: {
+              brand: {
+                green: "#58cc02",
+                greenDark: "#46a302",
+                blue: "#1cb0f6",
+                blueDark: "#1480b3",
+                yellow: "#ffc800",
+                yellowDark: "#e5b400",
+                red: "#ff4b4b",
+                redDark: "#d93e3e",
+                gray: "#e5e5e5",
+                text: "#4b4b4b",
+                bg: "#ffffff",
+                paper: "#f7f7f7",
+              },
+            },
+            boxShadow: {
+              btn: "0px 4px 0px 0px rgba(0,0,0,0.1)",
+              "btn-green": "0px 4px 0px 0px #46a302",
+              "btn-blue": "0px 4px 0px 0px #1480b3",
+              "btn-red": "0px 4px 0px 0px #d93e3e",
+              card: "0px 2px 0px 0px #e5e5e5",
+              floating: "0px 10px 20px rgba(0,0,0,0.1)",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      body {
+        background-color: #f7f7f7;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .btn-active:active {
+        transform: translateY(4px);
+        box-shadow: none !important;
+      }
+      .hidden-anim {
+        display: none;
+        opacity: 0;
+      }
+      .fade-in {
+        animation: fadeIn 0.3s forwards;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(5px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Toggle Switch */
+      .toggle-checkbox:checked {
+        right: 0;
+        border-color: #58cc02;
+      }
+      .toggle-checkbox:checked + .toggle-label {
+        background-color: #58cc02;
+      }
+
+      /* Past Day Styling */
+      .past-day {
+        opacity: 0.6;
+        filter: grayscale(100%);
+        pointer-events: none;
+      }
+
+      /* Time Input Mobile Fix */
+      input[type="time"] {
+        appearance: none;
+        -webkit-appearance: none;
+        background: #fff;
+        border-radius: 0.5rem;
+      }
+
+      /* Navigation Active State */
+      .nav-active i,
+      .nav-active span {
+        color: #1cb0f6;
+      }
+      .nav-active-home .home-icon-bg {
+        background-color: #58cc02;
+        border-color: #fff;
+        color: white;
+      }
+
+      /* Important Task Style */
+      .task-important {
+        color: #ff4b4b !important;
+        font-weight: 800;
+      }
+      .border-important {
+        border-color: #ff4b4b !important;
+      }
+      .bg-important {
+        background-color: #fff5f5 !important;
+      }
+    </style>
+  </head>
+  <body
+    class="text-brand-text h-screen flex flex-col max-w-lg mx-auto bg-gray-50 shadow-2xl border-x border-gray-200"
+  >
+    <!-- Header -->
+    <header
+      class="bg-white p-4 border-b border-gray-200 flex justify-between items-center z-20 sticky top-0 shadow-sm"
+    >
+      <div class="flex items-center gap-3">
+        <div
+          class="w-10 h-10 bg-brand-green rounded-xl flex items-center justify-center text-white font-extrabold text-xl shadow-btn-green"
+        >
+          T
+        </div>
+        <h1 id="page-title" class="text-xl font-extrabold text-gray-700">
+          Sổ Tay
+        </h1>
+      </div>
+      <div
+        class="flex items-center gap-2 bg-white px-3 py-1 rounded-xl border-2 border-gray-100 shadow-sm"
+      >
+        <i class="fas fa-fire text-brand-red animate-pulse text-xl"></i>
+        <span id="streak-count" class="font-black text-brand-red text-lg"
+          >0</span
+        >
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="app" class="flex-1 overflow-y-auto bg-[#f7f7f7] pb-28 relative">
+      <!-- Content injected via JS -->
+    </main>
+
+    <!-- Navigation -->
+    <nav
+      class="bg-white border-t border-gray-200 flex justify-around items-end absolute bottom-0 w-full max-w-lg z-30 pb-safe shadow-[0_-5px_15px_rgba(0,0,0,0.03)] h-20"
+    >
+      <button
+        onclick="navTo('settings')"
+        id="nav-settings"
+        class="nav-item w-1/3 flex flex-col items-center justify-center h-full pb-2 text-gray-400 hover:text-brand-blue transition"
+      >
+        <i class="fas fa-cog text-2xl mb-1"></i>
+        <span class="text-xs font-bold uppercase tracking-wide"
+          >Cài đặt Lịch</span
+        >
+      </button>
+
+      <button
+        onclick="navTo('notebook')"
+        id="nav-notebook"
+        class="nav-item w-1/3 flex flex-col items-center justify-center h-full relative -top-6"
+      >
+        <div
+          class="home-icon-bg w-16 h-16 bg-white border-4 border-gray-100 rounded-full flex items-center justify-center text-gray-300 text-3xl shadow-lg btn-active transition transform hover:scale-105"
+        >
+          <i class="fas fa-check-double"></i>
+        </div>
+        <span
+          class="text-xs font-bold uppercase tracking-wide text-gray-400 mt-2"
+          >Hôm nay</span
+        >
+      </button>
+
+      <button
+        onclick="navTo('profile')"
+        id="nav-profile"
+        class="nav-item w-1/3 flex flex-col items-center justify-center h-full pb-2 text-gray-400 hover:text-brand-yellow transition"
+      >
+        <i class="fas fa-chart-pie text-2xl mb-1"></i>
+        <span class="text-xs font-bold uppercase tracking-wide">Thống kê</span>
+      </button>
+    </nav>
+
+    <script>
+      // --- CORE DATA & LOGIC ---
+      const DB_KEY = "thien_daily_quest_v9";
+      const todayStr = new Date().toISOString().split("T")[0];
+
+      let state = {
+        streak: 0,
+        lastStreakDate: null,
+        lastLoginDate: null,
+        weekOffset: 0,
+        editing: { date: null, id: null },
+        tasks: {},
+      };
+
+      // --- INIT ---
+      function init() {
+        try {
+          const stored = localStorage.getItem(DB_KEY);
+          if (stored) state = JSON.parse(stored);
+          state.editing = { date: null, id: null };
+        } catch (e) {
+          console.error("Err", e);
+        }
+
+        checkStreakBreak();
+        state.lastLoginDate = todayStr;
+        save();
+        navTo("notebook");
+      }
+
+      function save() {
+        localStorage.setItem(DB_KEY, JSON.stringify(state));
+        updateStreakDisplay();
+      }
+
+      function checkStreakBreak() {
+        if (!state.lastStreakDate) {
+          state.streak = 0;
+          return;
+        }
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yesterdayStr = yesterday.toISOString().split("T")[0];
+
+        if (
+          state.lastStreakDate === yesterdayStr ||
+          state.lastStreakDate === todayStr
+        )
+          return;
+
+        const yesterdayData = state.tasks[yesterdayStr];
+        if (yesterdayData && yesterdayData.isRest) return;
+
+        state.streak = 0;
+      }
+
+      function updateStreakOnAction() {
+        if (state.lastStreakDate === todayStr) return;
+        const todayData = state.tasks[todayStr];
+        if (todayData && todayData.isRest) return;
+
+        const hasCompletedTask =
+          todayData && todayData.items.some((t) => t.completed);
+
+        if (hasCompletedTask) {
+          state.streak++;
+          state.lastStreakDate = todayStr;
+          save();
+          confetti({
+            particleCount: 150,
+            spread: 70,
+            origin: { y: 0.6 },
+            colors: ["#ff4b4b", "#ffc800"],
+          });
+          const streakEl = document.getElementById("streak-count");
+          streakEl.classList.add("scale-150");
+          setTimeout(() => streakEl.classList.remove("scale-150"), 500);
+        }
+      }
+
+      function handleTaskToggle(date, id) {
+        const data = state.tasks[date];
+        if (!data) return;
+        const task = data.items.find((t) => t.id === id);
+        if (task) {
+          task.completed = !task.completed;
+          if (date === todayStr) {
+            const hasCompleted = data.items.some((t) => t.completed);
+            if (state.lastStreakDate === todayStr && !hasCompleted) {
+              state.streak = Math.max(0, state.streak - 1);
+              const yesterday = new Date();
+              yesterday.setDate(yesterday.getDate() - 1);
+              state.lastStreakDate = yesterday.toISOString().split("T")[0];
+            } else {
+              updateStreakOnAction();
+            }
+          }
+          save();
+          if (currentPage === "notebook")
+            renderNotebook(document.getElementById("app"));
+          if (currentPage === "profile")
+            renderProfile(document.getElementById("app"));
+        }
+      }
+
+      function updateStreakDisplay() {
+        document.getElementById("streak-count").innerText = state.streak || 0;
+      }
+
+      // --- NAVIGATION ---
+      let currentPage = "";
+      function navTo(page) {
+        currentPage = page;
+        const app = document.getElementById("app");
+        const title = document.getElementById("page-title");
+
+        state.editing = { date: null, id: null };
+
+        document.querySelectorAll(".nav-item").forEach((el) => {
+          el.classList.remove("nav-active");
+          const iconBg = el.querySelector(".home-icon-bg");
+          if (iconBg) {
+            iconBg.classList.remove(
+              "bg-brand-green",
+              "text-white",
+              "border-white"
+            );
+            iconBg.classList.add(
+              "bg-white",
+              "text-gray-300",
+              "border-gray-100"
+            );
+          }
+        });
+
+        app.innerHTML = "";
+        app.className =
+          "flex-1 overflow-y-auto bg-[#f7f7f7] pb-28 relative fade-in";
+
+        if (page === "settings") {
+          title.innerText = "Cài đặt Lịch";
+          document.getElementById("nav-settings").classList.add("nav-active");
+          renderSettings(app);
+        } else if (page === "notebook") {
+          title.innerText = "Nhiệm vụ hôm nay";
+          const btn = document.getElementById("nav-notebook");
+          const iconBg = btn.querySelector(".home-icon-bg");
+          iconBg.classList.remove(
+            "bg-white",
+            "text-gray-300",
+            "border-gray-100"
+          );
+          iconBg.classList.add("bg-brand-green", "text-white", "border-white");
+          renderNotebook(app);
+        } else if (page === "profile") {
+          title.innerText = "Tổng Kết Tuần";
+          document.getElementById("nav-profile").classList.add("nav-active");
+          renderProfile(app);
+        }
+      }
+
+      // --- PAGE: SETTINGS (EDITING ENABLED) ---
+      function renderSettings(container) {
+        const dates = getWeekDays(state.weekOffset);
+
+        let html = `
+                <div class="p-4 sticky top-0 bg-[#f7f7f7] z-10">
+                    <div class="flex justify-between items-center bg-white p-3 rounded-2xl shadow-card border-2 border-gray-100">
+                        <button onclick="changeWeek(-1)" class="w-10 h-10 rounded-xl hover:bg-gray-100 text-brand-blue font-bold"><i class="fas fa-chevron-left"></i></button>
+                        <div class="text-center">
+                            <div class="text-xs text-gray-400 font-bold uppercase">Tuần chỉnh sửa</div>
+                            <div class="font-black text-gray-700">${formatDate(
+                              dates[0]
+                            )} - ${formatDate(dates[6])}</div>
+                        </div>
+                        <button onclick="changeWeek(1)" class="w-10 h-10 rounded-xl hover:bg-gray-100 text-brand-blue font-bold"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                </div>
+                <div class="px-4 space-y-4">
+            `;
+
+        dates.forEach((date) => {
+          const dayName = getDayName(date);
+          const isToday = date === todayStr;
+          const isPast = date < todayStr;
+          const data = state.tasks[date] || { isRest: false, items: [] };
+
+          const containerClass = `bg-white rounded-2xl border-2 border-gray-200 shadow-sm overflow-hidden ${
+            isPast ? "past-day" : ""
+          }`;
+
+          html += `
+                    <div class="${containerClass}">
+                        <div class="p-4 flex justify-between items-center border-b-2 border-gray-100 bg-gray-50">
+                            <div>
+                                <div class="font-black text-gray-700 ${
+                                  isToday ? "text-brand-green" : ""
+                                }">
+                                    ${dayName} ${
+            isPast
+              ? '<span class="text-xs text-gray-400 font-normal">(Đã qua)</span>'
+              : ""
+          }
+                                </div>
+                                <div class="text-xs font-bold text-gray-400">${date}</div>
+                            </div>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <span class="text-xs font-bold text-gray-400">Nghỉ</span>
+                                <div class="relative inline-block w-10 align-middle select-none">
+                                    <input type="checkbox" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer border-gray-300 transition-all duration-300" 
+                                        ${
+                                          data.isRest ? "checked" : ""
+                                        } onchange="setRest('${date}', this.checked)">
+                                    <label class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 cursor-pointer"></label>
+                                </div>
+                            </label>
+                        </div>
+                        
+                        <div class="p-4 ${data.isRest ? "hidden" : ""}">
+                            <div class="space-y-3 mb-4">
+                                ${data.items
+                                  .map((t) => {
+                                    if (
+                                      state.editing.date === date &&
+                                      state.editing.id === t.id
+                                    ) {
+                                      return `
+                                            <div class="flex gap-2 items-center bg-blue-50 p-2 rounded-xl border-2 border-brand-blue border-dashed animate-pulse">
+                                                <input type="time" id="edit-time-${t.id}" value="${t.time}" class="bg-white border border-blue-200 rounded-lg text-sm font-bold w-20 h-10 text-center focus:outline-none">
+                                                <input type="text" id="edit-text-${t.id}" value="${t.text}" class="flex-1 bg-white border border-blue-200 rounded-lg px-3 text-sm font-bold h-10 focus:outline-none">
+                                                <button onclick="saveEdit('${date}', '${t.id}')" class="w-10 h-10 bg-brand-green text-white rounded-lg flex items-center justify-center shadow-btn-green btn-active"><i class="fas fa-save"></i></button>
+                                                <button onclick="cancelEdit()" class="w-10 h-10 bg-gray-200 text-gray-500 rounded-lg flex items-center justify-center hover:bg-gray-300"><i class="fas fa-times"></i></button>
+                                            </div>
+                                        `;
+                                    } else {
+                                      return `
+                                            <div class="flex gap-3 items-center group bg-white hover:bg-gray-50 p-2 rounded-xl transition-colors border-2 border-transparent hover:border-gray-100">
+                                                <div class="bg-blue-50 text-brand-blue border-2 border-blue-100 px-3 py-1.5 rounded-full text-xs font-black min-w-[4.5rem] text-center whitespace-nowrap shadow-sm">
+                                                    ${t.time || "--:--"}
+                                                </div>
+                                                <div class="flex-1 font-bold text-sm truncate ${
+                                                  t.isImportant
+                                                    ? "text-brand-red"
+                                                    : "text-gray-700"
+                                                }">
+                                                    ${
+                                                      t.isImportant
+                                                        ? '<i class="fas fa-star text-xs mr-1"></i>'
+                                                        : ""
+                                                    }
+                                                    ${t.text}
+                                                </div>
+                                                <div class="flex gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                                                    <button onclick="startEdit('${date}', '${
+                                        t.id
+                                      }')" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-brand-blue bg-gray-100 hover:bg-blue-50 rounded-lg transition-colors">
+                                                        <i class="fas fa-pencil-alt text-xs"></i>
+                                                    </button>
+                                                    <button onclick="deleteTask('${date}', '${
+                                        t.id
+                                      }')" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-brand-red bg-gray-100 hover:bg-red-50 rounded-lg transition-colors">
+                                                        <i class="fas fa-trash text-xs"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        `;
+                                    }
+                                  })
+                                  .join("")}
+                                ${
+                                  data.items.length === 0
+                                    ? '<div class="text-center text-gray-300 text-xs italic py-2">Chưa có công việc nào</div>'
+                                    : ""
+                                }
+                            </div>
+                            
+                            <div class="flex gap-2 pt-4 border-t-2 border-gray-100 items-end">
+                                <div class="w-20">
+                                    <label class="text-[10px] font-bold text-gray-400 mb-1 block pl-1">GIỜ</label>
+                                    <input type="time" id="time-${date}" class="bg-gray-50 border-2 border-gray-200 rounded-xl text-sm font-bold w-full focus:outline-none focus:border-brand-green h-12 text-center px-0">
+                                </div>
+                                <div class="flex-1">
+                                    <label class="text-[10px] font-bold text-gray-400 mb-1 block pl-1">VIỆC CẦN LÀM</label>
+                                    <div class="flex gap-2">
+                                        <input type="text" id="text-${date}" placeholder="Nhập tên việc..." class="flex-1 bg-gray-50 border-2 border-gray-200 rounded-xl px-3 text-sm font-bold focus:outline-none focus:border-brand-green h-12">
+                                        <label class="w-12 h-12 rounded-xl border-2 border-gray-200 flex items-center justify-center cursor-pointer hover:border-brand-red has-[:checked]:bg-brand-red has-[:checked]:border-brand-red has-[:checked]:text-white text-gray-300 transition-colors shadow-sm btn-active" title="Quan trọng">
+                                            <input type="checkbox" id="important-${date}" class="hidden">
+                                            <i class="fas fa-star"></i>
+                                        </label>
+                                    </div>
+                                </div>
+                                <button onclick="addTask('${date}')" class="bg-brand-green text-white w-12 h-12 rounded-xl font-bold shadow-btn-green btn-active flex items-center justify-center mb-px text-xl"><i class="fas fa-plus"></i></button>
+                            </div>
+                        </div>
+                        
+                        <div class="p-4 text-center bg-blue-50 text-brand-blue font-bold text-sm ${
+                          data.isRest ? "" : "hidden"
+                        }">
+                            <i class="fas fa-bed mr-2"></i> Chế độ nghỉ ngơi đang bật
+                        </div>
+                    </div>
+                `;
+        });
+
+        html += `</div>`;
+        container.innerHTML = html;
+      }
+
+      // --- EDITING LOGIC ---
+      function startEdit(date, id) {
+        state.editing = { date: date, id: id };
+        renderSettings(document.getElementById("app"));
+      }
+
+      function cancelEdit() {
+        state.editing = { date: null, id: null };
+        renderSettings(document.getElementById("app"));
+      }
+
+      function saveEdit(date, id) {
+        const newText = document.getElementById(`edit-text-${id}`).value;
+        const newTime = document.getElementById(`edit-time-${id}`).value;
+
+        if (newText && state.tasks[date]) {
+          const task = state.tasks[date].items.find((t) => t.id === id);
+          if (task) {
+            task.text = newText;
+            task.time = newTime;
+            state.tasks[date].items.sort((a, b) =>
+              (a.time || "23:59").localeCompare(b.time || "23:59")
+            );
+            save();
+            cancelEdit();
+          }
+        }
+      }
+
+      // --- PAGE: NOTEBOOK (CLEAN MODERN UI) ---
+      let notebookDate = todayStr;
+
+      function renderNotebook(container) {
+        const dayName = getDayName(notebookDate);
+        const data = state.tasks[notebookDate] || { isRest: false, items: [] };
+        const isToday = notebookDate === todayStr;
+        const isPast = notebookDate < todayStr;
+
+        let contentHtml = "";
+        const opacityClass = isPast ? "opacity-70 grayscale-[0.6]" : "";
+        const pastNotice = isPast
+          ? `<div class="absolute top-4 right-4 bg-red-100 text-red-500 font-black text-xs px-2 py-1 rounded-lg uppercase">Ngày cũ</div>`
+          : "";
+
+        if (data.isRest) {
+          contentHtml = `
+                    <div class="flex flex-col items-center justify-center h-full text-center py-20 ${opacityClass}">
+                        <div class="w-32 h-32 bg-blue-100 rounded-full flex items-center justify-center mb-6 animate-bounce shadow-lg border-4 border-white">
+                            <i class="fas fa-umbrella-beach text-5xl text-brand-blue"></i>
+                        </div>
+                        <h2 class="text-3xl font-black text-brand-blue mb-2">Ngày Nghỉ Ngơi</h2>
+                        <p class="text-gray-500 font-bold px-8 text-lg">"Nạp năng lượng để bứt phá!"</p>
+                    </div>
+                `;
+        } else if (data.items.length === 0) {
+          contentHtml = `
+                    <div class="flex flex-col items-center justify-center h-full text-center py-20 opacity-50 ${opacityClass}">
+                        <div class="w-32 h-32 bg-gray-200 rounded-full flex items-center justify-center mb-6 shadow-inner">
+                             <i class="fas fa-clipboard-list text-5xl text-gray-400"></i>
+                        </div>
+                        <p class="text-gray-400 font-bold text-xl mb-4">Danh sách trống</p>
+                        ${
+                          isToday
+                            ? `<button onclick="navTo('settings')" class="bg-brand-green text-white font-bold py-3 px-8 rounded-xl shadow-btn-green btn-active">Thêm việc ngay</button>`
+                            : ""
+                        }
+                    </div>
+                `;
+        } else {
+          contentHtml = `<div class="space-y-3 ${opacityClass}">`;
+
+          data.items.forEach((item) => {
+            const importantClass = item.isImportant
+              ? "bg-important border-important"
+              : "border-gray-200";
+            const iconImportant = item.isImportant
+              ? '<i class="fas fa-star text-brand-red ml-2 animate-pulse"></i>'
+              : "";
+            const checkClass = item.completed
+              ? "bg-brand-green border-brand-green"
+              : "border-gray-300 bg-white";
+
+            contentHtml += `
+                        <div onclick="handleTaskToggle('${notebookDate}', '${
+              item.id
+            }')" class="bg-white p-4 rounded-2xl border-2 ${importantClass} shadow-btn flex items-center gap-4 cursor-pointer transition-all active:scale-95 group hover:border-brand-blue">
+                            
+                            <!-- Custom Checkbox -->
+                            <div class="w-8 h-8 rounded-xl border-2 flex items-center justify-center transition-all ${checkClass} shadow-sm group-hover:shadow-md">
+                                ${
+                                  item.completed
+                                    ? '<i class="fas fa-check text-white text-lg"></i>'
+                                    : ""
+                                }
+                            </div>
+                            
+                            <!-- Content -->
+                            <div class="flex-1">
+                                <div class="flex justify-between items-center mb-1">
+                                    <div class="bg-blue-50 text-brand-blue px-2 py-0.5 rounded-md text-xs font-black inline-block">
+                                        ${item.time || "Trong ngày"}
+                                    </div>
+                                    ${
+                                      item.isImportant
+                                        ? '<span class="text-[10px] font-bold text-brand-red bg-red-50 px-2 py-0.5 rounded-full uppercase tracking-wider">Quan trọng</span>'
+                                        : ""
+                                    }
+                                </div>
+                                <div class="text-lg font-bold ${
+                                  item.completed
+                                    ? "text-gray-400 line-through"
+                                    : "text-gray-700"
+                                } leading-tight">
+                                    ${item.text}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+          });
+          contentHtml += `</div>`;
+        }
+
+        container.innerHTML = `
+                <!-- Clean Modern Header -->
+                <div class="bg-white p-4 sticky top-0 z-10 shadow-sm border-b-2 border-gray-100 flex justify-between items-center">
+                    <button onclick="changeNotebookDate(-1)" class="w-10 h-10 rounded-xl bg-gray-100 text-gray-500 hover:text-brand-blue font-bold flex items-center justify-center transition-colors"><i class="fas fa-chevron-left"></i></button>
+                    <div class="text-center">
+                        <div class="text-xs font-bold text-gray-400 uppercase tracking-widest">Lịch trình ngày</div>
+                        <div class="text-xl font-black text-gray-800 ${
+                          isToday ? "text-brand-green" : ""
+                        }">
+                            ${dayName}, ${formatDate(notebookDate)}
+                        </div>
+                    </div>
+                    <button onclick="changeNotebookDate(1)" class="w-10 h-10 rounded-xl bg-gray-100 text-gray-500 hover:text-brand-blue font-bold flex items-center justify-center transition-colors"><i class="fas fa-chevron-right"></i></button>
+                </div>
+
+                <!-- Content Body -->
+                <div class="p-4 min-h-[70vh] relative">
+                    ${pastNotice}
+                    ${contentHtml}
+                </div>
+            `;
+      }
+
+      function changeNotebookDate(offset) {
+        const d = new Date(notebookDate);
+        d.setDate(d.getDate() + offset);
+        notebookDate = d.toISOString().split("T")[0];
+        renderNotebook(document.getElementById("app"));
+      }
+
+      // --- PAGE: PROFILE (STATISTICS & WEEKLY REVIEW) ---
+      function renderProfile(container) {
+        const weekDays = getWeekDays(0);
+        let totalTasks = 0;
+        let totalDone = 0;
+        let reviewHtml = "";
+
+        const now = new Date();
+        const isSundayNight = now.getDay() === 0 && now.getHours() >= 22;
+
+        weekDays.forEach((date) => {
+          const dData = state.tasks[date] || { isRest: false, items: [] };
+          const dayName = getDayName(date);
+
+          let detailHtml = "";
+
+          if (dData.isRest) {
+            detailHtml = `<div class="text-xs font-bold text-brand-blue italic ml-2">Đã nghỉ ngơi</div>`;
+          } else if (dData.items.length === 0) {
+            detailHtml = `<div class="text-xs font-bold text-gray-300 italic ml-2">Không có lịch</div>`;
+          } else {
+            const doneItems = dData.items.filter((t) => t.completed);
+            const notDoneItems = dData.items.filter((t) => !t.completed);
+
+            totalTasks += dData.items.length;
+            totalDone += doneItems.length;
+
+            if (doneItems.length > 0) {
+              detailHtml += `<div class="flex flex-wrap gap-1 mt-1">`;
+              doneItems.forEach((t) => {
+                detailHtml += `<span class="px-2 py-0.5 bg-green-100 text-brand-greenDark text-[10px] font-bold rounded-md border border-green-200 line-clamp-1 max-w-[150px]"><i class="fas fa-check mr-1"></i>${t.text}</span>`;
+              });
+              detailHtml += `</div>`;
+            }
+
+            if (notDoneItems.length > 0) {
+              detailHtml += `<div class="flex flex-wrap gap-1 mt-1">`;
+              notDoneItems.forEach((t) => {
+                detailHtml += `<span class="px-2 py-0.5 bg-red-50 text-brand-red text-[10px] font-bold rounded-md border border-red-100 line-clamp-1 max-w-[150px]"><i class="fas fa-times mr-1"></i>${t.text}</span>`;
+              });
+              detailHtml += `</div>`;
+            }
+          }
+
+          reviewHtml += `
+                    <div class="border-b border-gray-100 py-3 last:border-0">
+                        <div class="flex items-center gap-2 mb-1">
+                             <div class="font-bold text-sm text-gray-700 w-20">${dayName}</div>
+                             <div class="flex-1"></div>
+                        </div>
+                        ${detailHtml}
+                    </div>
+                `;
+        });
+
+        // Feedback Logic
+        let feedback = "Chưa có đủ dữ liệu để đánh giá.";
+        let feedbackColor = "text-gray-500";
+        const rate = totalTasks > 0 ? (totalDone / totalTasks) * 100 : 0;
+
+        if (totalTasks > 0) {
+          if (rate >= 80) {
+            feedback =
+              "Tuyệt vời! Tuần này Thiện làm việc rất năng suất. Hãy duy trì phong độ này nhé!";
+            feedbackColor = "text-brand-green";
+          } else if (rate >= 50) {
+            feedback =
+              "Khá ổn. Tuy nhiên vẫn còn một số việc chưa hoàn thành. Cố gắng dứt điểm vào tuần sau nhé.";
+            feedbackColor = "text-brand-yellowDark";
+          } else {
+            feedback =
+              "Tuần này hơi chểnh mảng rồi. Cần tập trung hơn để không bị dồn việc nhé Thiện!";
+            feedbackColor = "text-brand-red";
+          }
+        }
+
+        // Advanced Summary Card (Only shows Sunday >= 22h)
+        let advancedSummaryHtml = "";
+        if (isSundayNight) {
+          let grade = "C";
+          if (rate >= 90) grade = "S";
+          else if (rate >= 80) grade = "A";
+          else if (rate >= 60) grade = "B";
+          else if (rate < 40) grade = "D";
+
+          advancedSummaryHtml = `
+                    <div class="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-3xl p-6 shadow-xl text-white mb-6 relative overflow-hidden animate-pulse">
+                        <div class="absolute top-0 right-0 p-4 opacity-20"><i class="fas fa-crown text-6xl"></i></div>
+                        <h3 class="font-black text-xl mb-2 uppercase tracking-widest border-b border-white/20 pb-2">Tổng Kết Nâng Cao</h3>
+                        <div class="flex items-center gap-4 mt-4">
+                            <div class="w-20 h-20 rounded-full border-4 border-white flex items-center justify-center bg-white/10 text-4xl font-black shadow-lg">
+                                ${grade}
+                            </div>
+                            <div>
+                                <div class="text-sm font-bold opacity-80">Xếp hạng tuần</div>
+                                <div class="font-bold text-lg leading-tight">
+                                    ${
+                                      grade === "S" || grade === "A"
+                                        ? "Xuất sắc! Một tuần bùng nổ."
+                                        : "Hãy nỗ lực hơn vào tuần sau!"
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-4 text-xs font-bold bg-black/20 p-2 rounded-lg text-center">
+                            Đã đóng sổ tuần này. Hãy chuẩn bị cho tuần mới!
+                        </div>
+                    </div>
+                `;
+          // Trigger fireworks if Grade is good
+          if (grade === "S" || grade === "A") {
+            setTimeout(
+              () =>
+                confetti({
+                  particleCount: 200,
+                  spread: 100,
+                  origin: { y: 0.6 },
+                }),
+              500
+            );
+          }
+        }
+
+        container.innerHTML = `
+                <div class="p-6">
+                    ${advancedSummaryHtml}
+                
+                    <div class="bg-white rounded-3xl p-6 shadow-card border-2 border-gray-100 mb-6">
+                        <div class="flex items-center gap-4 mb-6">
+                            <div class="w-16 h-16 bg-brand-green rounded-full flex items-center justify-center text-white text-3xl shadow-btn-green border-4 border-white btn-active">
+                                <i class="fas fa-robot"></i>
+                            </div>
+                            <div class="flex-1">
+                                <div class="text-xs font-bold text-gray-400 uppercase">Trợ lý ảo đánh giá</div>
+                                <div class="font-bold text-sm ${feedbackColor} mt-1 leading-snug">
+                                    "${feedback}"
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-between items-center bg-gray-50 rounded-xl p-4 mb-4 border border-gray-100">
+                             <div class="text-center">
+                                 <div class="text-2xl font-black text-gray-700">${state.streak}</div>
+                                 <div class="text-[10px] font-bold text-gray-400 uppercase">Streak</div>
+                             </div>
+                             <div class="h-8 w-px bg-gray-200"></div>
+                             <div class="text-center">
+                                 <div class="text-2xl font-black text-brand-green">${totalDone}</div>
+                                 <div class="text-[10px] font-bold text-gray-400 uppercase">Đã xong</div>
+                             </div>
+                             <div class="h-8 w-px bg-gray-200"></div>
+                             <div class="text-center">
+                                 <div class="text-2xl font-black text-gray-400">${totalTasks}</div>
+                                 <div class="text-[10px] font-bold text-gray-400 uppercase">Tổng việc</div>
+                             </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-3xl p-6 shadow-card border-2 border-gray-100">
+                        <h3 class="font-bold text-gray-700 mb-4 flex items-center gap-2 border-b-2 border-gray-100 pb-2">
+                            <i class="fas fa-list-ul text-brand-blue"></i> Chi tiết tiến độ tuần
+                        </h3>
+                        <div class="space-y-1">
+                            ${reviewHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+      }
+
+      // --- HELPERS ---
+      function getWeekDays(offset) {
+        const curr = new Date();
+        const day = curr.getDay();
+        const diff = curr.getDate() - day + (day === 0 ? -6 : 1);
+        const monday = new Date(curr.setDate(diff));
+        monday.setDate(monday.getDate() + offset * 7);
+
+        const res = [];
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(monday);
+          d.setDate(monday.getDate() + i);
+          res.push(d.toISOString().split("T")[0]);
+        }
+        return res;
+      }
+
+      function changeWeek(offset) {
+        state.weekOffset += offset;
+        renderSettings(document.getElementById("app"));
+      }
+
+      function addTask(date) {
+        const txt = document.getElementById(`text-${date}`).value;
+        const time = document.getElementById(`time-${date}`).value;
+        const isImportant = document.getElementById(
+          `important-${date}`
+        ).checked;
+
+        if (!txt) return;
+
+        if (!state.tasks[date])
+          state.tasks[date] = { isRest: false, items: [] };
+        state.tasks[date].items.push({
+          id: Date.now().toString(),
+          text: txt,
+          time: time,
+          completed: false,
+          isImportant: isImportant,
+        });
+        state.tasks[date].items.sort((a, b) =>
+          (a.time || "23:59").localeCompare(b.time || "23:59")
+        );
+
+        save();
+        renderSettings(document.getElementById("app"));
+        setTimeout(() => {
+          const el = document.getElementById(`text-${date}`);
+          if (el) el.focus();
+        }, 50);
+      }
+
+      function deleteTask(date, id) {
+        if (state.tasks[date]) {
+          state.tasks[date].items = state.tasks[date].items.filter(
+            (t) => t.id !== id
+          );
+          save();
+          renderSettings(document.getElementById("app"));
+        }
+      }
+
+      function setRest(date, val) {
+        if (!state.tasks[date])
+          state.tasks[date] = { isRest: false, items: [] };
+        state.tasks[date].isRest = val;
+        save();
+        renderSettings(document.getElementById("app"));
+      }
+
+      function getDayName(dStr) {
+        const d = new Date(dStr);
+        const days = [
+          "Chủ Nhật",
+          "Thứ 2",
+          "Thứ 3",
+          "Thứ 4",
+          "Thứ 5",
+          "Thứ 6",
+          "Thứ 7",
+        ];
+        return days[d.getDay()];
+      }
+      function formatDate(dStr) {
+        const d = new Date(dStr);
+        return `${d.getDate()}/${d.getMonth() + 1}`;
+      }
+
+      window.onload = init;
+    </script>
+  </body>
+</html>
